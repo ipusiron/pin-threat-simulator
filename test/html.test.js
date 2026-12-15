@@ -117,10 +117,35 @@ test('primary element ids are present', () => {
   }
 });
 
+test('help icons expose the adjacent tooltip on focus and dismiss it on Escape', () => {
+  const script = readFileSync(join(root, 'script.js'), 'utf8');
+  const css = readFileSync(join(root, 'style.css'), 'utf8');
+  assert.match(script, /icon\.tabIndex\s*=\s*0/);
+  assert.match(script, /icon\.setAttribute\('aria-describedby', bubble\.id\)/);
+  assert.match(script, /event\.key === 'Escape'/);
+  assert.match(css, /\.tooltip-wrapper:is\(:hover,:focus-within\) \.tooltip/);
+  assert.match(css, /\.tooltip-wrapper\.dismissed \.tooltip\{display:none\}/);
+});
+
+test('header controls localize their names without overwriting the theme icon', () => {
+  const tag = id => html.match(new RegExp('<button[^>]*id="' + id + '"[^>]*>'))[0];
+  const lang = tag('lang-toggle');
+  assert.match(lang, /data-i18n-attr="aria-label title"/);
+  assert.match(lang, /data-i18n-aria-label="ui.langToggleAria"/);
+  assert.match(lang, /data-i18n-title="ui.langToggleTitle"/);
+  for(const dict of [DICT.ja, DICT.en]){
+    const target = dict['ui.langToggleLabel']().split(' ').pop();
+    assert.ok(dict['ui.langToggleAria']().includes(target));
+  }
+  const theme = tag('theme-toggle');
+  assert.match(theme, /data-i18n-attr="aria-label title"/);
+  assert.doesNotMatch(theme, /data-i18n-text/);
+});
+
 test('buttons with visible text that translate an attribute also translate their text', async () => {
   const { readFile } = await import('node:fs/promises');
   const html = await readFile('index.html', 'utf-8');
-  for(const id of ['copy-share-link','try-audio-sample']){
+  for(const id of ['lang-toggle','download-json','copy-share-link','try-audio-sample']){
     const m = html.match(new RegExp('<button[^>]*id="'+id+'"[^>]*>'));
     assert.ok(m, id+' not found');
     assert.ok(/data-i18n-attr=/.test(m[0]) ? /data-i18n-text/.test(m[0]) : true, id+' must carry data-i18n-text when data-i18n-attr is set');
