@@ -86,10 +86,7 @@ function bootstrap(){
           const target = overrideKey || key;
           node.setAttribute(a, t(target));
         }
-        // If data-i18n-attr is set, we only translate attributes by default
-        // UNLESS the author also wants the text to update. We treat the main
-        // data-i18n key as the attribute key, and skip the text update to
-        // avoid stomping on content like "🌐 EN" (toggle label).
+        // Translate the caption only when requested, preserving icon-only buttons.
         if(node.hasAttribute('data-i18n-text')){
           node.textContent = t(key);
         }
@@ -143,7 +140,7 @@ function bootstrap(){
      ----------------------- */
   // Dark/Light theme toggle with localStorage persistence
   const themeToggle = el('theme-toggle');
-  const currentTheme = safeLocalGet('theme') || 'dark'; // Default: dark theme
+  const currentTheme = safeLocalGet('theme') === 'light' ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', currentTheme);
   themeToggle.textContent = currentTheme === 'dark' ? '☀️' : '🌙'; // Icon shows opposite mode
 
@@ -1230,10 +1227,23 @@ function bootstrap(){
 
   // Add event listeners to all tooltip wrappers
   const tooltipWrappers = qa('.tooltip-wrapper');
-  tooltipWrappers.forEach(wrapper => {
-    // Pre-calculate position on mouseenter (before tooltip becomes visible)
-    wrapper.addEventListener('mouseenter', () => {
+  tooltipWrappers.forEach((wrapper, index) => {
+    const icon = wrapper.querySelector('.help-icon');
+    const bubble = wrapper.querySelector('.tooltip');
+    if(!icon || !bubble) return;
+    bubble.id = bubble.id || 'help-bubble-' + index;
+    bubble.setAttribute('role', 'tooltip');
+    icon.tabIndex = 0;
+    icon.setAttribute('aria-describedby', bubble.id);
+
+    function showHelp(){
+      wrapper.classList.remove('dismissed');
       preCalculateTooltipPosition(wrapper);
+    }
+    wrapper.addEventListener('mouseenter', showHelp);
+    icon.addEventListener('focus', showHelp);
+    icon.addEventListener('keydown', event => {
+      if(event.key === 'Escape') wrapper.classList.add('dismissed');
     });
 
     // Recalculate on window resize
